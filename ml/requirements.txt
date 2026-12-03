@@ -1,0 +1,4 @@
+-r ../backend/requirements.txt
+torch==2.12.1
+torchvision==0.27.1
+scikit-learn==1.8.0

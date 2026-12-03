@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "name": "NeuroTrace candidate baseline",
+  "version": "baseline-v1",
+  "architecture": "resnet18",
+  "checkpoint": "classifier.pt",
+  "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+  "datasets": [],
+  "preprocessing": {
+    "version": "single-slice-v1",
+    "size": [224, 224],
+    "windows": [{"center": 40, "width": 80}, {"center": 80, "width": 200}, {"center": 40, "width": 380}],
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225],
+    "raster": "gray_replicate",
+    "resize": "bilinear_stretch"
+  },
+  "output_order": ["EDH", "IPH", "IVH", "SAH", "SDH"],
+  "thresholds": {"EDH": null, "IPH": null, "IVH": null, "SAH": null, "SDH": null},
+  "threshold_status": "missing",
+  "calibration": "none",
+  "calibration_params": {},
+  "formats": ["DICOM"],
+  "unit": "single_slice",
+  "devices": ["cpu", "cuda", "mps"],
+  "limitations": ["Example configuration. Requires a compatible trained medical checkpoint."],
+  "evaluation_artifact": null
+}

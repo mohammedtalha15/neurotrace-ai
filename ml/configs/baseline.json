@@ -1,0 +1,19 @@
+{
+  "seed": 327,
+  "epochs": 20,
+  "batch_size": 16,
+  "learning_rate": 0.0003,
+  "weight_decay": 0.01,
+  "patience": 5,
+  "calibrate": true,
+  "formats": ["DICOM"],
+  "preprocessing": {
+    "version": "single-slice-v1",
+    "size": [224, 224],
+    "windows": [{"center":40,"width":80},{"center":80,"width":200},{"center":40,"width":380}],
+    "mean": [0.485,0.456,0.406],
+    "std": [0.229,0.224,0.225],
+    "raster": "gray_replicate",
+    "resize": "bilinear_stretch"
+  }
+}

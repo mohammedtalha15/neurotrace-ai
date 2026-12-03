@@ -1,0 +1,4 @@
+[
+  {"id":"axial-01","name":"Axial phantom · 01","description":"Explore two simultaneous subtype flags and an illustrative overlay.","image":"/demo/slice-1.png","scores":{"EDH":0.08,"IPH":0.91,"IVH":0.76,"SAH":0.12,"SDH":0.05},"overlays":{"IPH":"/demo/overlay-iph.png","IVH":"/demo/overlay-ivh.png"}},
+  {"id":"axial-02","name":"Axial phantom · 02","description":"Explore a fixture where all five scores fall below the demo threshold.","image":"/demo/slice-2.png","scores":{"EDH":0.12,"IPH":0.23,"IVH":0.18,"SAH":0.14,"SDH":0.09},"overlays":{}}
+]
