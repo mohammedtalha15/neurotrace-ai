@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect,useRef,useState,type KeyboardEvent,type PointerEvent } from "react";
+import { useEffect,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent } from "react";
 import { z } from "zod";
 import {
-  Activity, ArrowLeft, ArrowRight, CircleCheck, Contrast, Copy, Cpu, Download, FileImage, FileText, FlaskConical,
+  Activity, CircleCheck, Contrast, Copy, Cpu, Crosshair, Download, FileImage, FileText, FlaskConical, Keyboard,
   Layers3, Maximize, Minus, Plus, RotateCcw, ScanLine, SlidersHorizontal, Terminal, Trash2, Upload, X,
 } from "lucide-react";
 import {
@@ -13,6 +13,7 @@ import {
   request, statusText, dateLabel, type CaseRecord, type Label, type Result,
 } from "@/lib/api";
 import { Loading, Notice, PageTitle, ScoreRows, useResource, useWorkspace } from "@/components/workspace";
+import { ChoiceGroup } from "@/components/choice-group";
 
 const accepted = ".dcm,.dicom,.png,.jpg,.jpeg,application/dicom,image/png,image/jpeg";
 const sizeLimit = 12*1024*1024;
@@ -22,7 +23,7 @@ async function start(id:string) {
   return request(casePath(id)+"/analyse",Job,{method:"POST"});
 }
 
-export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
+export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
   const {caps,cases}=useWorkspace();
   const demo=useResource("/demo/cases",DemoCases);
   const router=useRouter();
@@ -33,7 +34,7 @@ export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
   const [error,setError]=useState("");
   const [validated,setValidated]=useState<CaseRecord>();
   const [drag,setDrag]=useState(false);
-  const [demoSelected,setDemoSelected]=useState(initialDemo ? "axial-01" : "");
+  const [demoSelected,setDemoSelected]=useState(initialDemo ?? "");
   const input=useRef<HTMLInputElement>(null);
   const newId=useRef<string | undefined>(undefined);
 
@@ -75,15 +76,27 @@ export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
     } catch(err) {setError(errorText(err));}
     finally {setBusy("");}
   }
-  const current=validated ? 2 : file ? 1 : 0;
+  const steps = mode === "demo" ? ["Select a phantom", "Run analysis", "Inspect results"] : uploadText;
+  const current = busy === "Starting analysis" ? (mode === "demo" ? 1 : 3)
+    : mode === "demo" ? 0 : validated ? 2 : file ? 1 : 0;
+
+  function selectMode(next:"upload" | "demo") {
+    setMode(next);
+    setError("");
+  }
   const actualSupported=!!(validated?.input_metadata && caps.data?.formats.includes(validated.input_metadata.format));
   return <>
     <PageTitle title="New CT analysis" subtitle="Validate a research image or explore a labeled synthetic case."/>
-    <div className="analysis-stepper" aria-label="Analysis workflow">{uploadText.map((step,i)=><div key={step} className={i===current ? "active" : i<current ? "done" : ""}><span>{i<current ? <CircleCheck size={17}/> : i+1}</span>{step}</div>)}</div>
+    <div className="analysis-stepper" data-mode={mode} aria-label="Analysis workflow">
+      {steps.map((step,i)=><div key={step} aria-current={i===current ? "step" : undefined}
+        className={i===current ? "active" : i<current ? "done" : ""}><span>{i<current ? <CircleCheck size={16}/> : i+1}</span>{step}</div>)}
+    </div>
     <div className="analysis-new-grid">
       <section className="work-panel upload-panel">
-        <div className="tabs" aria-label="Input mode"><button disabled={!!busy} aria-pressed={mode==="upload"} onClick={()=>{setMode("upload");setError("");}}><Upload size={15}/> Upload image</button>
-          <button disabled={!!busy} aria-pressed={mode==="demo"} onClick={()=>{setMode("demo");setError("");}}><FlaskConical size={15}/> Demo cases</button></div>
+        <ChoiceGroup label="Input mode" value={mode} onChange={selectMode} disabled={!!busy} options={[
+          {value:"upload", label:"Upload image", icon:<Upload size={15}/>},
+          {value:"demo", label:"Demo cases", icon:<FlaskConical size={15}/>},
+        ]}/>
         {mode==="upload" ? <>
           {!validated ? <>
             <div className={`drop-zone ${drag ? "dragover" : ""}`}
@@ -95,13 +108,13 @@ export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
             </div>
             {file && <div className="selected-file"><FileImage size={18}/><div><strong>{file.name}</strong><p className="small">{(file.size/1024).toFixed(1)} KiB</p></div><button className="icon-button" disabled={!!busy} aria-label="Remove selected file" onClick={()=>setFile(undefined)}><X size={16}/></button></div>}
             <label className="check-label"><input type="checkbox" checked={acceptedPolicy} disabled={!!busy} onChange={e=>setAcceptedPolicy(e.target.checked)}/> I have permission to use this research image and have removed identifying information, including burned-in text.</label>
-            <button className="button button-primary" onClick={()=>void validate()} disabled={!file || !acceptedPolicy || !!busy}>Validate and preview <ArrowRight size={16}/></button>
+            <button className="button button-primary" onClick={()=>void validate()} disabled={!file || !acceptedPolicy || !!busy}>Validate and preview</button>
           </> : <>
             <div className="upload-preview"><img src={api+casePath(validated.id)+"/preview"} alt="Validated image preview"/></div>
             <div className="validation-info"><div><h2>{validated.input_metadata?.format} image validated</h2><p>{validated.input_metadata?.width} × {validated.input_metadata?.height} px · {file?.name}</p></div><button className="button button-outline button-small" disabled={!!busy} onClick={()=>{setValidated(undefined);setFile(undefined);}}>Select another</button></div>
             {validated.quality_flags.map(flag=><p className="small validation-note" key={flag}>{flag}</p>)}
             <div className="work-actions"><Link className="button button-outline" href={`/workspace/cases/${validated.id}`}>Open image in viewer</Link>
-              <button className="button button-primary" disabled={!!busy || !caps.data?.classifier || !actualSupported} onClick={()=>void run()}>Run analysis <ArrowRight size={16}/></button></div>
+              <button className="button button-primary" disabled={!!busy || !caps.data?.classifier || !actualSupported} onClick={()=>void run()}>Run analysis</button></div>
             {!caps.data?.classifier ? <Notice>{caps.data?.model_reason || "Classifier availability could not be confirmed."}</Notice> :
               !actualSupported && <Notice>This format is available for preview. Select a format supported by the loaded model to run inference.</Notice>}
           </>}
@@ -111,7 +124,7 @@ export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
             <div className="fixture-list">{demo.data?.map(item=><button className="fixture" key={item.id} aria-pressed={demoSelected===item.id} disabled={!!busy} onClick={()=>setDemoSelected(item.id)}>
               <img src={item.image} alt=""/><span><strong>{item.name}</strong><small>{item.description}</small></span>{demoSelected===item.id && <CircleCheck size={19}/>}
             </button>)}</div>}
-          <button className="button button-primary" disabled={!demoSelected || !demo.data || !!busy} onClick={()=>void run()}>Run demo analysis <ArrowRight size={16}/></button>
+          <button className="button button-primary" disabled={!demoSelected || !demo.data || !!busy} onClick={()=>void run()}>Run demo analysis</button>
         </>}
         {busy && <div className="working-text" role="status"><span className="loading-marker"/>{busy}…</div>}
         {error && <Notice kind="error">{error}</Notice>}
@@ -121,10 +134,24 @@ export function NewAnalysis({initialDemo=false}:{initialDemo?:boolean}) {
           <div><dt>Classifier</dt><dd>{mode==="demo" ? "Fixture v1" : caps.data?.classifier ? "ResNet-18 ready" : "Unavailable"}</dd></div>
           <div><dt>Output labels</dt><dd>EDH · IPH · IVH · SAH · SDH</dd></div></dl>
         <p>{mode==="demo" ? "This demo uses predefined scores. The analysis includes a research summary export and, where available, an illustrative overlay." : "The server previews validated images. Inference requires an eligible input and a SHA-256 verified research checkpoint."}</p>
-        <Link href="/workspace/model" className="text-link">Model and evaluation <ArrowRight size={15}/></Link>
+        <Link href="/workspace/model" className="text-link">Model and evaluation</Link>
       </aside>
     </div>
   </>;
+}
+
+function DisplayRange({label, value, min, max, onChange}:{
+  label:string; value:number; min:number; max:number; onChange:(value:number)=>void;
+}) {
+  return (
+    <label className="display-range">
+      <span>{label}</span>
+      <input type="range" min={min} max={max} value={value} aria-valuetext={`${value}%`}
+        onChange={event=>onChange(Number(event.target.value))}
+        style={{"--filled":`${100 * (value - min) / (max - min)}%`} as CSSProperties}/>
+      <span className="range-reading" aria-hidden="true">{value}%</span>
+    </label>
+  );
 }
 
 const windows = {
@@ -139,12 +166,16 @@ function Viewer({record,label,layer,setLayer}:{record:CaseRecord;label:Label;lay
   const [brightness,setBrightness]=useState(100);
   const [contrast,setContrast]=useState(100);
   const [invert,setInvert]=useState(false);
+  const [centerGuide,setCenterGuide]=useState(false);
+  const [panning,setPanning]=useState(false);
   const [opacity,setOpacity]=useState(75);
   const [split,setSplit]=useState(53);
   const [preset,setPreset]=useState<keyof typeof windows>("Brain");
   const [imageFailed,setImageFailed]=useState(false);
   const [overlayFailed,setOverlayFailed]=useState(false);
   const dragging=useRef<[number,number,number,number] | null>(null);
+  const panFrame=useRef<number | null>(null);
+  const nextOffset=useRef<[number,number] | null>(null);
   const fullscreen=useRef<HTMLDivElement>(null);
   const [fullError,setFullError]=useState("");
   const path=api+casePath(record.id);
@@ -159,7 +190,12 @@ function Viewer({record,label,layer,setLayer}:{record:CaseRecord;label:Label;lay
   useEffect(()=>{setOverlayFailed(false);},[label,available]);
   function magnify(delta:number) {setZoom(value=>Math.min(4,Math.max(.5,Math.round((value+delta)*100)/100)));}
   function fit() {setZoom(1);setOffset([0,0]);}
-  function reset() {fit();setBrightness(100);setContrast(100);setInvert(false);setPreset("Brain");}
+  useEffect(()=>()=>{if(panFrame.current!==null)cancelAnimationFrame(panFrame.current);},[]);
+  function reset() {
+    fit();
+    setBrightness(100);setContrast(100);setInvert(false);setPreset("Brain");
+    setOpacity(75);setSplit(53);setCenterGuide(false);
+  }
   function keyboard(e:KeyboardEvent<HTMLDivElement>) {
     const move:Record<string,[number,number]>={ArrowUp:[0,-12],ArrowDown:[0,12],ArrowLeft:[-12,0],ArrowRight:[12,0]};
     if (e.key in move) {e.preventDefault();setOffset(([x,y])=>[x+move[e.key][0],y+move[e.key][1]]);}
@@ -170,12 +206,29 @@ function Viewer({record,label,layer,setLayer}:{record:CaseRecord;label:Label;lay
   function panStart(e:PointerEvent<HTMLDivElement>) {
     if(!record.preview_available || imageFailed || e.button!==0 || (e.pointerType==="touch" && zoom<=1)) return;
     dragging.current=[e.clientX,e.clientY,...offset];
+    setPanning(true);
     e.currentTarget.setPointerCapture(e.pointerId);
   }
   function pan(e:PointerEvent<HTMLDivElement>) {
     if(!dragging.current) return;
     const [x,y,ox,oy]=dragging.current;
-    setOffset([ox+e.clientX-x,oy+e.clientY-y]);
+    nextOffset.current=[ox+e.clientX-x,oy+e.clientY-y];
+    if(panFrame.current === null) {
+      panFrame.current=requestAnimationFrame(()=>{
+        if(nextOffset.current) setOffset(nextOffset.current);
+        panFrame.current=null;
+        nextOffset.current=null;
+      });
+    }
+  }
+  function panEnd() {
+    if(!dragging.current) return;
+    if(panFrame.current!==null) cancelAnimationFrame(panFrame.current);
+    if(nextOffset.current) setOffset(nextOffset.current);
+    panFrame.current=null;
+    nextOffset.current=null;
+    dragging.current=null;
+    setPanning(false);
   }
   async function toggleFullscreen() {
     try {
@@ -191,45 +244,72 @@ function Viewer({record,label,layer,setLayer}:{record:CaseRecord;label:Label;lay
         <button className="icon-button" title="Zoom in" aria-label="Zoom in" onClick={()=>magnify(.2)}><Plus size={15}/></button>
         <button className="icon-button" title="Fit to viewport" aria-label="Fit to viewport" onClick={fit}><ScanLine size={15}/></button>
         <button className="icon-button" title="Invert display" aria-label="Invert display" aria-pressed={invert} onClick={()=>setInvert(!invert)}><Contrast size={15}/></button>
+        <button className="icon-button" title="Toggle center guide" aria-label="Toggle center guide" aria-pressed={centerGuide}
+          onClick={()=>setCenterGuide(!centerGuide)}><Crosshair size={15}/></button>
         <button className="icon-button" title="Reset view" aria-label="Reset view" onClick={reset}><RotateCcw size={15}/></button>
         <button className="icon-button" title="Toggle fullscreen" aria-label="Toggle fullscreen" onClick={()=>void toggleFullscreen()}><Maximize size={15}/></button>
       </div></div>
-    <div className="viewport-screen" role="region" aria-label="CT image viewport, use plus and minus to zoom, arrow keys to pan" tabIndex={0}
-      style={{touchAction:zoom>1 ? "none" : "pan-y"}} onKeyDown={keyboard} onPointerDown={panStart} onPointerMove={pan} onPointerUp={()=>{dragging.current=null;}} onPointerCancel={()=>{dragging.current=null;}}>
+    <div className="viewport-screen" data-panning={panning} role="region" aria-label="CT image viewport, use plus and minus to zoom, arrow keys to pan" tabIndex={0}
+      style={{touchAction:zoom>1 ? "none" : "pan-y"}} onKeyDown={keyboard} onPointerDown={panStart} onPointerMove={pan} onPointerUp={panEnd} onPointerCancel={panEnd} onLostPointerCapture={panEnd}>
       <div className="viewer-top-meta"><span>SINGLE SLICE · {meta?.format || "INPUT PENDING"}</span><span>{meta ? `${meta.width} × ${meta.height}` : ""}</span></div>
       <div className="scan-corner a"/><div className="scan-corner b"/><div className="scan-corner c"/><div className="scan-corner d"/>
       {aligned && orientation && <div className="orientation-markers" aria-label="Orientation derived from DICOM metadata"><span>{orientation[0]>0 ? "R" : "L"}</span><span>{orientation[0]>0 ? "L" : "R"}</span></div>}
-      {record.preview_available && !imageFailed && meta ? <div className="viewport-image" style={{aspectRatio:`${meta.width} / ${meta.height}`,transform:`translate(${offset[0]}px,${offset[1]}px) scale(${zoom})`}}>
+      {record.preview_available && !imageFailed && meta ? <div className="viewport-image" style={{
+        "--image-ratio":meta.width/meta.height,
+        aspectRatio:`${meta.width} / ${meta.height}`,
+        transform:`translate(${offset[0]}px,${offset[1]}px) scale(${zoom})`,
+      } as CSSProperties}>
         <img src={source} alt={record.mode==="demo" ? "Synthetic axial CT illustration" : "Validated CT image preview"} draggable={false} onError={()=>setImageFailed(true)}
           style={{filter:`brightness(${brightness}%) contrast(${contrast}%) invert(${invert ? 100 : 0}%)`}}/>
         {layer!=="original" && available && !overlayFailed && <img className="heat-layer" src={path+`/explanations/${label}`} alt={record.mode==="demo" ? "Illustrative heatmap" : "Class-specific Grad-CAM overlay"}
           draggable={false} onError={()=>setOverlayFailed(true)} style={{opacity:opacity/100,clipPath:layer==="split" ? `inset(0 ${100-split}% 0 0)` : undefined}}/>}
         {layer==="split" && available && !overlayFailed && <i className="compare-line" style={{left:`${split}%`}}/>}
       </div> : <div className="viewer-missing"><FileImage size={31}/><p>{record.status==="created" ? "Waiting for the selected input" : "Image preview unavailable"}</p></div>}
+      {centerGuide && record.preview_available && !imageFailed && <div className="viewer-center-guide" aria-hidden="true"/>}
       <div className="viewer-bottom-meta"><span>{record.mode==="demo" ? "SYNTHETIC ILLUSTRATION" : meta?.hu_available ? `${preset.toUpperCase()} · C ${windows[preset][0]} / W ${windows[preset][1]}` : "EXPORTED IMAGE"}</span><span>{meta?.slice_position ? `Z ${meta.slice_position[2].toFixed(1)} mm` : "SLICE 1 / 1"}</span></div>
     </div>
     <div className="viewport-settings">
-      <label><SlidersHorizontal size={14}/> Brightness <input type="range" min={50} max={160} value={brightness} onChange={e=>setBrightness(+e.target.value)}/></label>
-      <label><Contrast size={14}/> Contrast <input type="range" min={55} max={175} value={contrast} onChange={e=>setContrast(+e.target.value)}/></label>
-      {meta?.hu_available && <label>Window <select value={preset} onChange={e=>setPreset(e.target.value as keyof typeof windows)}>{Object.keys(windows).map(name=><option key={name}>{name}</option>)}</select></label>}
-      {available && <button className="button button-outline button-small" aria-pressed={layer!=="original"} onClick={()=>setLayer(layer==="original" ? "overlay" : "original")}><Layers3 size={14}/> {layer==="original" ? "Show overlay" : "Hide overlay"}</button>}
-      {layer!=="original" && available && <label>Opacity <input type="range" min={0} max={100} value={opacity} onChange={e=>setOpacity(+e.target.value)}/></label>}
-      {layer==="split" && available && <label>Split <input type="range" min={0} max={100} value={split} onChange={e=>setSplit(+e.target.value)}/></label>}
+      <div className="view-settings-heading">
+        <span><SlidersHorizontal size={15}/> Display adjustments</span>
+        <details className="viewer-shortcuts">
+          <summary title="Viewer shortcuts" aria-label="Viewer shortcuts"><Keyboard size={16}/></summary>
+          <div className="shortcut-list">
+            <span><kbd>+</kbd><kbd>−</kbd> Zoom</span>
+            <span><kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Pan</span>
+            <span><kbd>0</kbd> Reset view</span>
+          </div>
+        </details>
+      </div>
+      <DisplayRange label="Brightness" value={brightness} min={50} max={160} onChange={setBrightness}/>
+      <DisplayRange label="Contrast" value={contrast} min={55} max={175} onChange={setContrast}/>
+      {meta?.hu_available && <label className="view-window">Window <select value={preset} onChange={e=>setPreset(e.target.value as keyof typeof windows)}>{Object.keys(windows).map(name=><option key={name}>{name}</option>)}</select></label>}
+      {available && (
+        <div className="overlay-adjustments">
+          <button className="button button-outline button-small" aria-pressed={layer!=="original"}
+            onClick={()=>setLayer(layer==="original" ? "overlay" : "original")}><Layers3 size={14}/> {layer==="original" ? "Show overlay" : "Hide overlay"}</button>
+          {layer!=="original" && <DisplayRange label="Opacity" value={opacity} min={0} max={100} onChange={setOpacity}/>}
+          {layer==="split" && <DisplayRange label="Split" value={split} min={0} max={100} onChange={setSplit}/>}
+        </div>
+      )}
     </div>
     {(overlayFailed || fullError) && <Notice kind="warning">{overlayFailed ? "The overlay image is unavailable." : fullError}</Notice>}
   </div>;
 }
 
 function ResultsPanel({result}:{result:Result}) {
-  return <aside className="work-panel results-panel"><h2>Analysis results</h2>
+  return <aside className="work-panel results-panel">
+    <div className="results-heading"><div><h2>Analysis results</h2><p>{result.subtype_predictions.length} independent subtype scores</p></div><Activity size={20}/></div>
     <div className={`model-flag ${result.overall_status}`}><Activity size={17}/>{overallText[result.overall_status]}</div>
     <ScoreRows result={result}/>
-    <dl className="metadata">
+    <details className="result-provenance" open>
+      <summary>Model and provenance</summary>
+      <dl className="metadata">
       <div><dt>Model</dt><dd>{result.model.version}</dd></div><div><dt>Scope</dt><dd>Single slice</dd></div>
       <div><dt>Calibration</dt><dd>{result.calibration_status}</dd></div><div><dt>Thresholds</dt><dd>{result.model.threshold_status.replaceAll("_"," ")}</dd></div>
       <div><dt>Device</dt><dd>{result.model.device || "Fixture playback"}</dd></div>
       <div><dt>Preprocessing</dt><dd>{result.preprocessing}</dd></div><div><dt>Processing</dt><dd>{result.processing_duration_ms.toFixed(2)} ms</dd></div>
-    </dl>
+      </dl>
+    </details>
   </aside>;
 }
 
@@ -283,7 +363,7 @@ export function AnalysisPage({id}:{id:string}) {
   const explained=analysis?.explanations.includes(label);
 
   return <>
-    <div className="case-back"><Link href="/workspace/cases" className="text-link"><ArrowLeft size={15}/> Case library</Link>{record.mode==="demo" && <span className="mini-tag"><FlaskConical size={12}/> Demonstration data</span>}</div>
+    <div className="case-back"><Link href="/workspace/cases" className="text-link">Case library</Link>{record.mode==="demo" && <span className="mini-tag"><FlaskConical size={12}/> Demonstration data</span>}</div>
     <PageTitle title={record.name} subtitle={`Single-slice analysis · Case ${id.slice(0,8).toUpperCase()} · ${dateLabel(record.created_at)}`} action={<div className="work-actions">
       <button className="button button-outline button-small" disabled={!!busy || running} onClick={()=>{setName(record.name);setRenaming(!renaming);}}>Rename</button>
       <button className="icon-button delete-case" disabled={!!busy || running} aria-label="Delete case" title="Delete case" onClick={()=>deleteDialog.current?.showModal()}><Trash2 size={16}/></button>

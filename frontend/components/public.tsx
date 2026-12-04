@@ -5,9 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import {
-  Activity, ArrowDown, ArrowLeftRight, ArrowRight, ArrowUpRight, Atom, BookOpen, BrainCircuit, ChartNoAxesCombined,
-  ChevronDown, CircleHelp, FileText, GitFork, Layers3, Menu, ScanLine, ShieldCheck, SlidersHorizontal, X,
+  Activity, ArrowLeftRight, Atom, BookOpen, Brain, BrainCircuit, ChartNoAxesCombined,
+  ChevronDown, CircleHelp, FileText, FlaskConical, GitFork, Layers3, Menu, ScanLine, ShieldCheck, SlidersHorizontal, X,
 } from "lucide-react";
+import { ChoiceGroup } from "@/components/choice-group";
 import { brand, refs, stages, subtypes } from "@/lib/content";
 import fixtures from "@/public/demo/fixtures.json";
 
@@ -26,7 +27,7 @@ function Header() {
     <nav className={open ? "public-nav is-open" : "public-nav"} aria-label="Public pages">
       {MENU.map(([text, url]) => <Link key={url} href={url} onClick={() => setOpen(false)} aria-current={path === url ? "page" : undefined}>{text}</Link>)}
     </nav>
-    <Link className="button button-outline header-cta" href="/workspace">Launch workspace <ArrowUpRight size={15}/></Link>
+    <Link className="button button-outline header-cta" href="/workspace">Launch workspace</Link>
     <button className="icon-button site-menu" aria-label={open ? "Close navigation" : "Open navigation"} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
   </div></header>;
 }
@@ -59,6 +60,7 @@ export function Eyebrow({children}: {children: ReactNode}) {
 
 function Hero() {
   const reduce = useReducedMotion();
+  const [view, setView] = useState<"anatomy" | "connectome">("anatomy");
   return <section className="hero">
     <div className="hero-aurora" aria-hidden="true"/>
     <div className="shell hero-in">
@@ -69,19 +71,36 @@ function Hero() {
           See beyond<br/><span>the scan.</span>
         </motion.h1>
         <p>{brand.description}</p>
-        <div className="hero-actions"><Link className="button button-primary" href="/workspace">Launch workspace <ArrowRight size={18}/></Link>
-          <Link className="button button-outline" href="/technology">Explore the technology</Link></div>
+        <div className="hero-actions">
+          <Link className="button button-primary" href="/workspace"><ScanLine size={18}/> Launch workspace</Link>
+          <Link className="button button-outline" href="/workspace/new?demo=1"><FlaskConical size={17}/> Try a demo</Link>
+        </div>
       </div>
       <figure className="hero-visual">
-        <div className="visual-tl"><span/> NEURAL CONNECTOME</div>
-        <img src="/illustrations/neural-brain.svg" alt="Illustrated lateral brain silhouette with a luminous network of connected points" width="650" height="510" fetchPriority="high"/>
-        <figcaption><span>LATERAL VIEW</span><span>ILLUSTRATIVE RENDER</span></figcaption>
+        <div className="hero-render" data-view={view}>
+          <div className="render-grid" aria-hidden="true"/>
+          <span className="render-corner render-corner-tl" aria-hidden="true"/>
+          <span className="render-corner render-corner-br" aria-hidden="true"/>
+          <div className="render-label"><ScanLine size={14}/> Lateral brain view</div>
+          <img className="render-anatomy" src="/illustrations/brain-lateral.webp"
+            alt="Stylized three-dimensional illustration of the human brain" width={1440} height={960}
+            fetchPriority="high" aria-hidden={view !== "anatomy"}/>
+          {view === "connectome" && <img className="render-connectome" src="/illustrations/neural-brain.svg"
+            alt="Lateral brain illustration showing a network of connected points" width={650} height={510}/>}
+        </div>
+        <figcaption>
+          <span>Concept illustration</span>
+          <ChoiceGroup label="Brain illustration view" value={view} onChange={setView} options={[
+            {value:"anatomy", label:"Anatomy", icon:<Brain size={14}/>},
+            {value:"connectome", label:"Connectome", icon:<BrainCircuit size={14}/>},
+          ]}/>
+        </figcaption>
       </figure>
     </div>
-    <div className="shell hero-strip"><div><ScanLine size={17}/><span>Non-contrast CT</span></div>
+    <div className="shell hero-strip">
+      <div><ScanLine size={17}/><span>Non-contrast CT</span></div>
       <div><Layers3 size={17}/><span>Five hemorrhage subtypes</span></div>
       <div><ShieldCheck size={17}/><span>Research prototype</span></div>
-      <a href="#workstation" className="hero-scroll" aria-label="Scroll to workstation preview"><ArrowDown size={17}/></a>
     </div>
   </section>;
 }
@@ -89,28 +108,63 @@ function Hero() {
 function DemoPreview() {
   const [overlay, setOverlay] = useState(false);
   const [tab, setTab] = useState<"scores" | "report">("scores");
-  return <div className="showcase">
-    <div className="showcase-top"><div><ScanLine size={17}/> <strong>Analysis workspace</strong><span className="mini-tag">DEMONSTRATION DATA</span></div><span className="device-id">AXIAL PHANTOM / 01</span></div>
-    <div className="showcase-main">
-      <div className="showcase-view">
-        <div className="scan-corner a"/><div className="scan-corner b"/><div className="scan-corner c"/><div className="scan-corner d"/>
-        <div className="viewer-top-meta"><span>SINGLE SLICE</span><span>512 × 512</span></div>
-        <div className="scan-preview"><img src={first.image} alt="Synthetic axial CT illustration" loading="lazy"/>{overlay && <img className="heat-layer" src={first.overlays.IPH} alt="Illustrative intraparenchymal overlay"/>}</div>
-        <div className="viewer-bottom-meta"><span>SYNTHETIC CT</span><button className="button button-small button-outline" aria-pressed={overlay} onClick={() => setOverlay(!overlay)}><Layers3 size={14}/> {overlay ? "Hide overlay" : "Show overlay"}</button></div>
+  const [fixtureId, setFixtureId] = useState(first.id);
+  const fixture = fixtures.find(item => item.id === fixtureId) ?? first;
+  const flagged = subtypes.filter(item => fixture.scores[item.id] >= .5);
+  const hasFlags = flagged.length > 0;
+  return (
+    <div className="showcase">
+      <div className="showcase-top">
+        <div><ScanLine size={17}/> <strong>Analysis workspace</strong><span className="mini-tag">Demonstration data</span></div>
+        <ChoiceGroup label="Preview case" value={fixtureId} onChange={id => {setFixtureId(id); setOverlay(false);}}
+          options={fixtures.map((item, index) => ({value:item.id, label:`Phantom ${index + 1}`}))}/>
       </div>
-      <div className="showcase-results">
-        <div className="tabs" aria-label="Preview panels"><button aria-pressed={tab === "scores"} onClick={() => setTab("scores")}>Predictions</button><button aria-pressed={tab === "report"} onClick={() => setTab("report")}>Report</button></div>
-        {tab === "scores" ? <><div className="model-flag positive"><Activity size={16}/> Model flag: ICH positive</div>
-          {subtypes.map(item => {
-            const value = first.scores[item.id];
-            return <div className="mini-score" key={item.id}><div><b>{item.id}</b><span>{value.toFixed(2)}</span></div>
-              <div className="score-track"><i className={value >= .5 ? "flagged" : ""} style={{width:`${value * 100}%`}}/><em style={{left:"50%"}}/></div></div>;
-          })}<p className="muted small">Independent scores · Fixture threshold 0.50</p></> :
-          <div className="preview-report"><FileText size={29}/><h3>Research summary</h3><p>This single-slice fixture places IPH and IVH above the demonstration threshold.</p><p className="small muted">AI-generated research summary. Requires review by a qualified clinician.</p></div>}
+      <div className="showcase-main">
+        <div className="showcase-view">
+          <div className="scan-corner a"/><div className="scan-corner b"/><div className="scan-corner c"/><div className="scan-corner d"/>
+          <div className="viewer-top-meta"><span>Single slice</span><span>512 × 512</span></div>
+          <div className="scan-preview" key={fixture.id}>
+            <img src={fixture.image} alt="Synthetic axial CT illustration" width={512} height={512} loading="lazy"/>
+            {overlay && fixture.overlays.IPH && <img className="heat-layer" src={fixture.overlays.IPH} alt="Illustrative intraparenchymal overlay"/>}
+          </div>
+          <div className="viewer-bottom-meta"><span>Synthetic CT</span>
+            {fixture.overlays.IPH && <button className="button button-small button-outline" aria-pressed={overlay}
+              onClick={() => setOverlay(!overlay)}><Layers3 size={14}/> {overlay ? "Hide overlay" : "Show overlay"}</button>}
+          </div>
+        </div>
+        <div className="showcase-results">
+          <ChoiceGroup label="Preview panels" value={tab} onChange={setTab} options={[
+            {value:"scores", label:"Predictions", icon:<Activity size={14}/>},
+            {value:"report", label:"Report", icon:<FileText size={14}/>},
+          ]}/>
+          <div className="showcase-panel" key={tab}>
+            {tab === "scores" ? <>
+              <div className={`model-flag ${hasFlags ? "positive" : "negative"}`}>
+                <Activity size={16}/> Model flag: ICH {hasFlags ? "positive" : "negative"}
+              </div>
+              {subtypes.map(item => {
+                const value = fixture.scores[item.id];
+                return <div className="mini-score" key={item.id}>
+                  <div><b>{item.id}</b><span>{value.toFixed(2)}</span></div>
+                  <div className="score-track"><i className={value >= .5 ? "flagged" : ""} style={{width:`${value * 100}%`}}/><em style={{left:"50%"}}/></div>
+                </div>;
+              })}
+              <p className="muted small">Independent scores · Fixture threshold 0.50</p>
+            </> : <div className="preview-report">
+              <FileText size={29}/><h3>Research summary</h3>
+              <p>{hasFlags ? `This single-slice fixture places ${flagged.map(item => item.id).join(" and ")} above the demonstration threshold.`
+                : "All five scores fall below the demonstration threshold in this fixture."}</p>
+              <p className="small muted">AI-generated research summary. Requires review by a qualified clinician.</p>
+            </div>}
+          </div>
+        </div>
+      </div>
+      <div className="showcase-bottom">
+        <span><FlaskConical size={15}/> {fixture.name} · Synthetic illustration</span>
+        <Link href={`/workspace/new?demo=${fixture.id === first.id ? "1" : "2"}`}>Open demo</Link>
       </div>
     </div>
-    <div className="showcase-bottom"><span><i/> Fixture v1 · synthetic illustration</span><Link href="/workspace/new?demo=1">Open demo <ArrowRight size={15}/></Link></div>
-  </div>;
+  );
 }
 
 export function Anatomy({ index }: { index: number }) {
@@ -125,7 +179,7 @@ export function Anatomy({ index }: { index: number }) {
 function SubtypeCards() {
   return <div className="subtype-grid">{subtypes.map((item, i) => <details key={item.id} className="subtype-card">
     <summary><Anatomy index={i}/><b>{item.id}</b><span>{item.name}</span><ChevronDown size={16}/></summary>
-    <div><p>{item.location}.</p><Link href={`/learn#${item.id.toLowerCase()}`}>Read more <ArrowRight size={13}/></Link></div>
+    <div><p>{item.location}.</p><Link href={`/learn#${item.id.toLowerCase()}`}>Read more</Link></div>
   </details>)}</div>;
 }
 
@@ -172,7 +226,7 @@ function Bento() {
 
 function FinalCTA() {
   return <section className="final-cta"><div className="shell"><Eyebrow>Open research workspace</Eyebrow>
-    <h2>Explore intelligence<br/>through imaging.</h2><div className="hero-actions"><Link className="button button-primary" href="/workspace">Launch workspace <ArrowRight size={17}/></Link>
+    <h2>Explore intelligence<br/>through imaging.</h2><div className="hero-actions"><Link className="button button-primary" href="/workspace">Launch workspace</Link>
       <Link className="button button-outline" href="/science">View research</Link></div></div></section>;
 }
 
@@ -185,10 +239,10 @@ export function Landing() {
       <DemoPreview/>
     </section>
     <section className="section section-border"><div className="shell"><Reveal className="section-intro"><div><Eyebrow>Hemorrhage anatomy</Eyebrow><h2>Five subtypes. One slice.</h2></div><p>More than one anatomical compartment can be involved in the same image. Explore the five labels used by the classifier.</p></Reveal><SubtypeCards/></div></section>
-    <section className="section section-border"><div className="shell"><Reveal className="section-intro"><div><Eyebrow>Platform capabilities</Eyebrow><h2>From pixels to evidence.</h2></div><Link className="text-link" href="/technology">Explore the technology <ArrowRight size={17}/></Link></Reveal><Bento/></div></section>
+    <section className="section section-border"><div className="shell"><Reveal className="section-intro"><div><Eyebrow>Platform capabilities</Eyebrow><h2>From pixels to evidence.</h2></div><Link className="text-link" href="/technology">Explore the technology</Link></Reveal><Bento/></div></section>
     <section className="section section-border"><div className="shell"><Reveal className="section-intro"><div><Eyebrow>Analysis architecture</Eyebrow><h2>Follow the pipeline.</h2></div><p>Select a stage to see the corresponding operation and artifact requirements.</p></Reveal><Pipeline/></div></section>
-    <section className="section section-border"><div className="shell split-section"><Reveal><Eyebrow>Model explainability</Eyebrow><h2>Trace the regions<br/>behind a score.</h2><p>Grad-CAM highlights regions that influenced a selected model output. Localization requires separate validation. Move the slider to inspect a labeled demonstration overlay.</p><Link className="text-link" href={refs.gradcam}>Read the Grad-CAM paper <ArrowUpRight size={16}/></Link></Reveal><CompareOverlay/></div></section>
-    <section className="section section-border"><div className="shell split-section"><Reveal><Eyebrow>Research methodology</Eyebrow><h2>Designed for<br/>reproducible study.</h2><p>Separate training, validation and testing by patient. Evaluate each subtype and analysis unit independently, with calibration and external testing documented alongside the model.</p><Link className="text-link" href="/science">Read the methodology <ArrowRight size={16}/></Link></Reveal><div className="method-list">{[["Patient-disjoint partitions",ShieldCheck],["Per-subtype evaluation",ChartNoAxesCombined],["Calibration and external testing",Atom],["Documented research limitations",BookOpen]].map(([label,Icon]) => {
+    <section className="section section-border"><div className="shell split-section"><Reveal><Eyebrow>Model explainability</Eyebrow><h2>Trace the regions<br/>behind a score.</h2><p>Grad-CAM highlights regions that influenced a selected model output. Localization requires separate validation. Move the slider to inspect a labeled demonstration overlay.</p><Link className="text-link" href={refs.gradcam}>Read the Grad-CAM paper</Link></Reveal><CompareOverlay/></div></section>
+    <section className="section section-border"><div className="shell split-section"><Reveal><Eyebrow>Research methodology</Eyebrow><h2>Designed for<br/>reproducible study.</h2><p>Separate training, validation and testing by patient. Evaluate each subtype and analysis unit independently, with calibration and external testing documented alongside the model.</p><Link className="text-link" href="/science">Read the methodology</Link></Reveal><div className="method-list">{[["Patient-disjoint partitions",ShieldCheck],["Per-subtype evaluation",ChartNoAxesCombined],["Calibration and external testing",Atom],["Documented research limitations",BookOpen]].map(([label,Icon]) => {
       const MethodIcon = Icon as typeof ShieldCheck; return <div key={String(label)}><MethodIcon size={20}/>{String(label)}</div>;
     })}</div></div></section>
     <FinalCTA/>
@@ -210,14 +264,14 @@ export function EditorialPage({page}: {page:"technology"|"science"|"learn"|"abou
         <article><ShieldCheck/><h2>Patient-disjoint splits</h2><p>Group images by pseudonymized patient before creating training, validation and internal test sets. Keep examination identity consistent across sources.</p></article>
         <article><BrainCircuit/><h2>Independent subtype scores</h2><p>Train five logits with a masked binary cross-entropy objective. Select thresholds on validation data, then freeze them before internal or external testing.</p></article>
         <article><ChartNoAxesCombined/><h2>Measured evaluation</h2><p>Report per-subtype discrimination, classification and calibration metrics with patient-level bootstrap intervals. Slice-level evaluation is separate from study-level evaluation.</p></article>
-        <article><CircleHelp/><h2>Research status</h2><p>Training and external validation require eligible datasets and a vetted manifest. The bundled demonstration uses synthetic illustrations and fixed scores.</p><Link className="text-link" href="/workspace/model">View evaluation status <ArrowRight size={16}/></Link></article>
+        <article><CircleHelp/><h2>Research status</h2><p>Training and external validation require eligible datasets and a vetted manifest. The bundled demonstration uses synthetic illustrations and fixed scores.</p><Link className="text-link" href="/workspace/model">View evaluation status</Link></article>
       </div>
-      <div className="reference-list"><h2>References</h2><a href={refs.paper}>Punneshetty et al. · Explainable ICH framework <ArrowUpRight size={16}/></a><a href={refs.claim}>CLAIM 2024 · Medical imaging AI reporting <ArrowUpRight size={16}/></a><a href={refs.decide}>DECIDE-AI · Early-stage clinical evaluation <ArrowUpRight size={16}/></a></div>
+      <div className="reference-list"><h2>References</h2><a href={refs.paper}>Punneshetty et al. · Explainable ICH framework</a><a href={refs.claim}>CLAIM 2024 · Medical imaging AI reporting</a><a href={refs.decide}>DECIDE-AI · Early-stage clinical evaluation</a></div>
     </section>}
     {page === "learn" && <section className="shell section section-compact"><div className="learn-list">{subtypes.map((item,i) => <article key={item.id} id={item.id.toLowerCase()}><Anatomy index={i}/><div><div className="eyebrow">{item.id}</div><h2>{item.name}</h2><p><strong>{item.location}.</strong> {item.text}</p></div></article>)}</div><p className="muted">These original anatomical diagrams are educational illustrations.</p></section>}
     {page === "about" && <section className="shell section section-compact"><div className="editorial-grid">
       <article><ScanLine/><h2>Project scope</h2><p>Our focus is a transparent single-slice software workflow. The candidate model requires training and independent validation before any clinical research evaluation.</p></article>
-      <article><GitFork/><h2>Research inspiration</h2><p>The published ICH framework informed the sequence of vision operations. This project implements its own pipeline and synthetic assets.</p><a className="text-link" href={refs.github}>Reference repository <ArrowUpRight size={16}/></a></article>
+      <article><GitFork/><h2>Research inspiration</h2><p>The published ICH framework informed the sequence of vision operations. This project implements its own pipeline and synthetic assets.</p><a className="text-link" href={refs.github}>Reference repository</a></article>
       <article id="accessibility"><CircleHelp/><h2>Accessibility</h2><p>Use Tab to reach controls and Enter or Space to activate them. The viewer supports plus, minus, arrow keys and zero for reset. Animation follows your reduced-motion preference.</p></article>
       <article><BookOpen/><h2>Contributors</h2><p>Project contributor names can be added once authorship is verified. Publication authors are credited in the research references.</p></article>
     </div></section>}

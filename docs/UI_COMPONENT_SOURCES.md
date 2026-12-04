@@ -16,3 +16,5 @@
 Source files for Aurora, Blur Text, Animated Content and Spotlight were inspected. Their current license permits application use with its stated conditions. NeuroTrace ships independently implemented effects. [React Bits repository](https://github.com/DavidHDev/react-bits) · [Current repository license](https://api.github.com/repos/DavidHDev/react-bits/license)
 
 The brain mesh, branding, anatomical schematics, synthetic CT images and overlay illustrations are original project assets. `scripts/generate_illustrations.py` regenerates the raster teaching fixtures and hero mesh. The logo is authored SVG. The interface uses plain CSS tokens and TypeScript components, favoring a smaller local runtime and precise viewport control.
+
+The landing-page anatomy render is a generated concept illustration. The connectome view uses the project-authored SVG. The analysis viewer and demo selectors use the bundled synthetic CT phantoms.
