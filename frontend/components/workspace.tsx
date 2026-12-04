@@ -36,10 +36,12 @@ export function useResource<T>(path:string, schema:z.ZodType<T>) {
   const refresh=useCallback(async (signal?:AbortSignal) => {
     const ticket=++id.current;
     setLoading(true);
-    setError("");
     try {
       const next = await request(path,schema,signal ? {signal} : undefined);
-      if (ticket === id.current && !signal?.aborted) setData(next);
+      if (ticket === id.current && !signal?.aborted) {
+        setData(next);
+        setError("");
+      }
     } catch (err) {
       if (ticket === id.current && !signal?.aborted) setError(errorText(err));
     } finally {
@@ -49,6 +51,7 @@ export function useResource<T>(path:string, schema:z.ZodType<T>) {
   useEffect(() => {
     const ctrl=new AbortController();
     setData(undefined);
+    setError("");
     void refresh(ctrl.signal);
     return () => ctrl.abort();
   },[refresh]);
@@ -167,10 +170,20 @@ export function WorkspaceFrame({children}:{children:ReactNode}) {
         </div>
         <div className="work-tools"><button className="command-search" aria-label="Search workspace" aria-keyshortcuts="Control+K Meta+K" onClick={openSearch}><Search size={16}/><span>Search workspace</span><kbd aria-hidden="true">Ctrl / ⌘ K</kbd></button>
           <span className="mini-tag research-mode"><FlaskConical size={13}/> Research mode</span>
-          <span className={`connectivity ${caps.data ? "connected" : ""}`} title={caps.data ? "Backend connected" : caps.error ? "Backend offline" : "Checking backend"}><i/>{caps.data ? "Connected" : caps.error ? "Offline" : "Connecting"}</span>
+          <span className={`connectivity ${caps.data && !caps.error ? "connected" : ""}`} title={caps.error ? "Backend offline" : caps.data ? "Backend connected" : "Checking backend"}><i/>{caps.error ? "Offline" : caps.data ? "Connected" : "Connecting"}</span>
           <button className="icon-button theme-switch" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={()=>setTheme(theme==="dark" ? "light" : "dark")}>{theme==="dark" ? <Sun size={16}/> : <Moon size={16}/>}</button>
         </div></header>
-        <main id="main" className="work-content">{children}</main>
+        <main id="main" className="work-content">
+          {caps.error && <section className="workspace-recovery" aria-label="Workspace connection" aria-live="polite">
+            <CircleAlert size={21}/><div><h2>{caps.loading ? "Checking connection…" : "Workspace API is offline"}</h2>
+              <p>Case creation and saved reports need the research API. You can still inspect the bundled synthetic cases in the interactive demo.</p></div>
+            <div className="work-actions">
+              <Link className="button button-primary" href="/demo">Open interactive demo</Link>
+              <button type="button" className="button button-outline" disabled={caps.loading} onClick={()=>{void caps.refresh();void cases.refresh();}}>Retry connection</button>
+            </div>
+          </section>}
+          {children}
+        </main>
         <footer className="work-footer"><span>{brand.name} · Experimental research prototype</span><Link href="/about">Project information </Link></footer>
       </div>
       <dialog ref={dialog} className="command-dialog" aria-label="Search workspace" onKeyDown={handleCommandKeys}
@@ -291,16 +304,13 @@ function Overview() {
     ["Available models",caps.data ? (caps.data.classifier ? 1 : 0) : "—",Cpu, "model"],
   ] as const;
   return <>
-    <PageTitle title="Research dashboard" subtitle="Review your CT analyses and start a new research case." action={<NewButton/>}/>
+    <PageTitle title="Research dashboard" subtitle="Review your CT analyses and start a new research case."/>
     <section className="work-banner">
       <div className="work-banner-copy">
         <span className="mini-tag"><FlaskConical size={13}/> Single-slice research</span>
         <h2>Explore an axial CT case.</h2>
         <p>Start with a synthetic scan to try the viewer, examine subtype scores, and build a research report.</p>
-        <div className="work-actions">
-          <Link className="button button-primary" href="/workspace/new?demo=1"><FlaskConical size={16}/> Browse demo cases</Link>
-          <Link className="button button-outline" href="/workspace/new"><Upload size={16}/> Upload CT image</Link>
-        </div>
+        <div className="work-actions"><Link className="button button-primary" href={caps.error ? "/demo" : "/workspace/new?demo=1"}><FlaskConical size={16}/>{caps.error ? "Explore synthetic cases" : "Browse demo cases"}</Link></div>
       </div>
       <figure className="work-banner-scan">
         <div className="banner-scan-frame">
@@ -310,7 +320,11 @@ function Overview() {
         <figcaption><ScanLine size={14}/> Synthetic CT illustration</figcaption>
       </figure>
     </section>
-    {caps.error && <Notice kind="error">{caps.error} <button className="inline-button" onClick={()=>void caps.refresh()}>Retry connection</button></Notice>}
+    <nav aria-label="Quick actions" className="workspace-quick-actions">
+      <Link href="/workspace/new"><Upload size={20}/><span><strong>Upload CT image</strong><small>Validate a permitted single slice</small></span><ChevronRight size={17}/></Link>
+      <Link href="/workspace/cases"><FolderOpen size={20}/><span><strong>Case library</strong><small>Find and compare saved analyses</small></span><ChevronRight size={17}/></Link>
+      <Link href="/workspace/reports"><FileText size={20}/><span><strong>Research reports</strong><small>Review results and exports</small></span><ChevronRight size={17}/></Link>
+    </nav>
     <div className="stats-grid">{stats.map(([label,value,Icon,tone])=>(
       <div className="stat" data-tone={tone} key={label}>
         <span className="stat-icon"><Icon size={17}/></span><strong>{value}</strong><span>{label}</span>

@@ -10,7 +10,7 @@ from playwright.sync_api import expect, sync_playwright
 
 SIZES=[(1440,900),(1920,1080),(1280,800),(1024,768),(768,1024),(390,844)]
 ROUTES=[
-    ("landing","/"),("technology","/technology"),("science","/science"),("learn","/learn"),
+    ("landing","/"),("interactive-demo","/demo"),("technology","/technology"),("science","/science"),("learn","/learn"),
     ("about","/about"),("dashboard","/workspace"),("upload","/workspace/new"),
     ("demo","/workspace/new?demo=1"),("cases","/workspace/cases"),("compare","/workspace/compare"),
     ("reports","/workspace/reports"),("model","/workspace/model"),("settings","/workspace/settings"),
@@ -309,6 +309,38 @@ def run(base, browser, out, created):
         print(f"Captured {len(ROUTES+extra)*len(SIZES)} screenshots covering {len(ROUTES+extra)} route states")
 
 
+def run_recovery(base,browser):
+    page=browser.new_page(viewport={"width":390,"height":844},reduced_motion="reduce")
+    try:
+        def unavailable(route):
+            route.fulfill(status=503,json={"message":"The research workspace API is unavailable."})
+
+        page.route("**/api/v1/**",unavailable)
+        page.goto(base+"/workspace/new?demo=2",wait_until="networkidle")
+        expect(page.get_by_role("heading",name="Workspace API is offline")).to_be_visible()
+        expect(page.get_by_role("button",name="Run demo analysis")).to_be_disabled()
+        page.get_by_role("link",name="Preview the synthetic case").click()
+        expect(page.get_by_role("heading",name="Explore the scan.")).to_be_visible()
+        expect(page.get_by_role("link",name="Open in workspace")).to_have_attribute("href","/workspace/new?demo=2")
+        expect(page.get_by_role("button",name="Phantom 2")).to_have_attribute("aria-pressed","true")
+        page.get_by_role("button",name="Phantom 1").click()
+        page.get_by_role("button",name="Show overlay").click()
+        expect(page.get_by_alt_text("Illustrative intraparenchymal overlay")).to_be_visible()
+        page.get_by_label("Preview panels").get_by_role("button",name="Report",exact=True).click()
+        expect(page.get_by_role("heading",name="Research summary")).to_be_visible()
+        page.goto(base+"/workspace",wait_until="networkidle")
+        expect(page.get_by_role("heading",name="Workspace API is offline")).to_be_visible()
+        page.unroute("**/api/v1/**",unavailable)
+        page.get_by_role("button",name="Retry connection").click()
+        expect(page.get_by_title("Backend connected")).to_be_attached()
+        expect(page.get_by_role("heading",name="No research cases yet")).to_be_visible()
+        page.get_by_role("navigation",name="Quick actions").get_by_role("link",name="Upload CT image").click()
+        expect(page.get_by_role("heading",name="New CT analysis")).to_be_visible()
+    finally:
+        page.close()
+    print("PASS: public demo without an API, preset selection, overlay, report preview, reconnection, quick actions")
+
+
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base",default="http://127.0.0.1:3000")
@@ -322,6 +354,7 @@ def main():
         browser=playwright.chromium.launch(**launch)
         created=set()
         try:
+            run_recovery(args.base,browser)
             run(args.base,browser,args.screenshots,created)
         finally:
             browser.close()

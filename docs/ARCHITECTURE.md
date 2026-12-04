@@ -2,7 +2,7 @@
 
 Next.js serves the public routes and the research workspace. Its same-origin API rewrite forwards `/api/v1` to FastAPI. The browser sends uploads directly as bounded binary requests and polls the case's job for operational state. Images and explanations are fetched with cache disabled.
 
-The public frame applies its own palette and layout rules. The workspace imports a standalone brand component and keeps case interactions in the workspace route bundle. At deployment, set `NEUROTRACE_API_URL` when building Next.js if FastAPI runs on a separate host. The default loopback backend is intended for the local launcher. [Security and privacy](SECURITY.md)
+The public frame applies its own palette and layout rules. The workspace imports a standalone brand component and keeps case interactions in the workspace route bundle. Configure `NEUROTRACE_API_URL` in the Vercel production environment and redeploy to connect to an authorized FastAPI deployment. Vercel builds missing this setting return HTTP 503 for workspace API requests. The local launcher retains its loopback default. The public `/demo` route reads the bundled synthetic cases directly and stays available during an API outage. [Security and privacy](SECURITY.md)
 
 The backend validates a permitted input, writes randomized case-scoped temporary files and records a stable case ID in SQLite. A single queued analysis worker executes typed preprocessing, inference and decision operations. Per-case locks stop conflicting uploads, analysis, explanations, reporting and deletion. An interrupted analysis becomes retryable on backend startup. The service is designed for a single process.
 

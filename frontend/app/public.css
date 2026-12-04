@@ -600,3 +600,22 @@
 @media (hover: hover) and (pointer: fine) {
   .card-spotlight:hover::before { opacity: .65; }
 }
+
+.demo-page { padding-block: clamp(44px, 7vw, 100px); }
+.demo-page-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, .7fr);
+  align-items: end;
+  gap: clamp(18px, 5vw, 70px);
+  margin-bottom: clamp(24px, 4vw, 48px);
+}
+.demo-page-intro h1 {
+  margin-top: 15px;
+  font-size: clamp(44px, 7vw, 90px);
+  letter-spacing: -.07em;
+  font-weight: 580;
+}
+.demo-page-intro p { max-width: 38ch; }
+@media (max-width: 760px) {
+  .demo-page-intro { grid-template-columns: 1fr; }
+}

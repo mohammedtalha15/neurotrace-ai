@@ -38,6 +38,7 @@ export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
   const [demoSelected,setDemoSelected]=useState(initialDemo ?? "");
   const input=useRef<HTMLInputElement>(null);
   const newId=useRef<string | undefined>(undefined);
+  const uploadReady=!!caps.data && !caps.error;
 
   function selectAnother() {
     newId.current = undefined;
@@ -58,7 +59,7 @@ export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
     setFile(candidate);
   }
   async function validate() {
-    if(!file || !acceptedPolicy || busy) return;
+    if(!file || !acceptedPolicy || !uploadReady || busy) return;
     setBusy("Uploading and validating input");
     setError("");
     try {
@@ -116,23 +117,23 @@ export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
             </div>
             {file && <div className="selected-file"><FileImage size={18}/><div><strong>{file.name}</strong><p className="small">{(file.size/1024).toFixed(1)} KiB</p></div><button className="icon-button" disabled={!!busy} aria-label="Remove selected file" onClick={()=>setFile(undefined)}><X size={16}/></button></div>}
             <label className="check-label"><input type="checkbox" checked={acceptedPolicy} disabled={!!busy} onChange={e=>setAcceptedPolicy(e.target.checked)}/> I have permission to use this research image and have removed identifying information, including burned-in text.</label>
-            <button className="button button-primary" onClick={()=>void validate()} disabled={!file || !acceptedPolicy || !!busy}>Validate and preview</button>
+            <button className="button button-primary" onClick={()=>void validate()} disabled={!file || !acceptedPolicy || !uploadReady || !!busy}>Validate and preview</button>
           </> : <>
             <div className="upload-preview"><img src={api+casePath(validated.id)+"/preview"} alt="Validated image preview"/></div>
             <div className="validation-info"><div><h2>{validated.input_metadata?.format} image validated</h2><p>{validated.input_metadata?.width} × {validated.input_metadata?.height} px · {file?.name}</p></div><button className="button button-outline button-small" disabled={!!busy} onClick={selectAnother}>Select another</button></div>
             {validated.quality_flags.map(flag=><p className="small validation-note" key={flag}>{flag}</p>)}
             <div className="work-actions"><Link className="button button-outline" href={`/workspace/cases/${validated.id}`}>Open image in viewer</Link>
-              <button className="button button-primary" disabled={!!busy || !caps.data?.classifier || !actualSupported} onClick={()=>void run()}>Run analysis</button></div>
+              <button className="button button-primary" disabled={!!busy || !uploadReady || !caps.data?.classifier || !actualSupported} onClick={()=>void run()}>Run analysis</button></div>
             {!caps.data?.classifier ? <Notice>{caps.data?.model_reason || "Classifier availability could not be confirmed."}</Notice> :
               !actualSupported && <Notice>This format is available for preview. Select a format supported by the loaded model to run inference.</Notice>}
           </>}
         </> : <>
           <h2>Choose an axial phantom</h2><p className="demo-intro">Explore fixed subtype scores on an original synthetic CT illustration.</p>
-          {demo.loading && !demo.data ? <Loading/> : demo.error ? <Notice kind="error">{demo.error} <button className="inline-button" onClick={()=>void demo.refresh()}>Retry</button></Notice> :
+          {demo.loading && !demo.data ? <Loading/> : demo.error ? <Notice kind="warning">Saved demo cases need the research API. <Link className="text-link" href={{pathname:"/demo",query:demoSelected ? {case:demoSelected} : {}}}>Preview the synthetic case</Link> <button className="inline-button" onClick={()=>void demo.refresh()}>Retry loading cases</button></Notice> :
             <div className="fixture-list">{demo.data?.map(item=><button className="fixture" key={item.id} aria-pressed={demoSelected===item.id} disabled={!!busy} onClick={()=>setDemoSelected(item.id)}>
               <img src={item.image} alt=""/><span><strong>{item.name}</strong><small>{item.description}</small></span>{demoSelected===item.id && <CircleCheck size={19}/>}
             </button>)}</div>}
-          <button className="button button-primary" disabled={!demoSelected || !demo.data || !!busy} onClick={()=>void run()}>Run demo analysis</button>
+          <button className="button button-primary" disabled={!demoSelected || !demo.data || !!demo.error || !!busy} onClick={()=>void run()}>Run demo analysis</button>
         </>}
         {busy && <div className="working-text" role="status"><span className="loading-marker"/>{busy}…</div>}
         {error && <Notice kind="error">{error}</Notice>}

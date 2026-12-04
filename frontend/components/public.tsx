@@ -66,7 +66,7 @@ function Footer() {
       <div><Brand/><p>Explainable neuroimaging research.<br/>Built for education and reproducibility.</p></div>
       <div><h3>Explore</h3>{MENU.map(([label,url]) => <Link key={url} href={url}>{label}</Link>)}</div>
       <div><h3>Research</h3><a href={refs.paper}>Reference publication</a><a href={refs.github}>Reference GitHub</a><a href={refs.rsna}>RSNA data</a><a href={refs.bhx}>BHX data</a></div>
-      <div><h3>Workspace</h3><Link href="/workspace">Research dashboard</Link><Link href="/workspace/new?demo=1">Run a demo</Link><Link href="/workspace/model">Model and evaluation</Link><Link href="/about#accessibility">Accessibility</Link></div>
+      <div><h3>Workspace</h3><Link href="/workspace">Research dashboard</Link><Link href="/demo">Try the interactive demo</Link><Link href="/workspace/model">Model and evaluation</Link><Link href="/about#accessibility">Accessibility</Link></div>
     </div>
     <div className="footer-end"><span>{brand.name} · Research prototype</span><span>For research and education only. Clinical use is outside the project scope.</span></div>
   </div></footer>;
@@ -150,10 +150,12 @@ function ResearchProblem() {
   </section>;
 }
 
-function DemoPreview() {
+function DemoPreview({initialFixtureId = first.id, workspaceConfigured = true, workspaceLabel = "Open demo"}: {
+  initialFixtureId?:string; workspaceConfigured?:boolean; workspaceLabel?:string;
+}) {
   const [overlay, setOverlay] = useState(false);
   const [tab, setTab] = useState<"scores" | "report">("scores");
-  const [fixtureId, setFixtureId] = useState(first.id);
+  const [fixtureId, setFixtureId] = useState(initialFixtureId);
   const fixture = fixtures.find(item => item.id === fixtureId) ?? first;
   const flagged = subtypes.filter(item => fixture.scores[item.id] >= .5);
   const hasFlags = flagged.length > 0;
@@ -207,10 +209,23 @@ function DemoPreview() {
       </div>
       <div className="showcase-bottom">
         <span><FlaskConical size={15}/> {fixture.name} · Synthetic illustration</span>
-        <Link href={`/workspace/new?demo=${fixture.id === first.id ? "1" : "2"}`}>Open demo <ArrowUpRight size={15}/></Link>
+        {workspaceConfigured ? <Link href={`/workspace/new?demo=${fixture.id === first.id ? "1" : "2"}`}>{workspaceLabel} <ArrowUpRight size={15}/></Link>
+          : <span>Cases and exports require the workspace API</span>}
       </div>
     </div>
   );
+}
+
+export function PublicDemo({fixtureId, workspaceConfigured}: {fixtureId:string; workspaceConfigured:boolean}) {
+  return <PublicFrame>
+    <section className="shell demo-page">
+      <div className="demo-page-intro">
+        <div><Eyebrow>Synthetic CT cases</Eyebrow><h1>Explore the scan.</h1></div>
+        <p>Switch between two synthetic scans, inspect the example scores, and compare an illustrative overlay.</p>
+      </div>
+      <DemoPreview initialFixtureId={fixtureId} workspaceConfigured={workspaceConfigured} workspaceLabel="Open in workspace"/>
+    </section>
+  </PublicFrame>;
 }
 
 export function Anatomy({ index }: { index: number }) {
@@ -303,7 +318,7 @@ function Bento() {
 function FinalCTA() {
   return <section className="final-cta"><div className="shell closing-grid">
     <h2>See what’s<br/>in a slice.</h2><div><p>Open the workspace with a synthetic case and follow it from image to report.</p><div className="hero-actions"><MagneticLink className="button button-primary" href="/workspace">Launch workspace</MagneticLink>
-      <Link className="text-link" href="/workspace/new?demo=1">Try a demo <ArrowRight size={16}/></Link></div></div></div></section>;
+      <Link className="text-link" href="/demo">Try a demo <ArrowRight size={16}/></Link></div></div></div></section>;
 }
 
 const methodology = [
