@@ -2,6 +2,17 @@
 
 All result and report screenshots depict original synthetic demonstration data.
 
+## December 2026 redesign
+
+| Viewport | Before | After |
+| --- | --- | --- |
+| 1440 × 900 | [Landing](redesign/landing-before-desktop.webp) | [Landing](redesign/landing-after-desktop.webp) |
+| 390 × 844 | [Landing](redesign/landing-before-mobile.webp) | [Landing](redesign/landing-after-mobile.webp) |
+
+[Research introduction](redesign/research-intro.webp) · [Dashboard](redesign/workspace.webp) · [Upload](redesign/upload.webp) · [CT viewer](redesign/analysis.webp) · [Mobile CT viewer](redesign/analysis-mobile.webp) · [Printable report](redesign/report.webp)
+
+## Earlier interface captures
+
 | Viewport | Public landing | Research case | Route review |
 | --- | --- | --- | --- |
 | 1440 × 900 | [Landing](landing-1440x900.png) | [Analysis](case-1440x900.png) | [Route sheet](routes-1440x900.webp) |

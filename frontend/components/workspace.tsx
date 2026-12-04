@@ -9,8 +9,9 @@ import {
  CircleCheck, Cpu, Database, Download, FileImage, FileText, FlaskConical, FolderOpen, LayoutDashboard, LayoutGrid, List, Menu, Moon, PanelLeftClose,
  PanelLeftOpen, Plus, ScanLine, Search, Settings2, Sun, Upload, X,
 } from "lucide-react";
-import { Brand } from "@/components/public";
+import { Brand } from "@/components/brand";
 import { ChoiceGroup } from "@/components/choice-group";
+import { Skeleton } from "@/components/ui/skeleton";
 import fixtures from "@/public/demo/fixtures.json";
 import { AnalysisPage, NewAnalysis } from "@/components/analysis";
 import { EvaluationPage } from "@/components/evaluation";
@@ -150,8 +151,8 @@ export function WorkspaceFrame({children}:{children:ReactNode}) {
   return <WorkspaceContext.Provider value={{caps,cases,theme,setTheme}}>
     <div className={`workspace ${collapsed ? "collapsed" : ""} ${menu ? "menu-visible" : ""}`} data-theme={theme}>
       {backdrop}
-      <aside className="work-sidebar" onKeyDown={handleMenuKeys}>
-        <div className="sidebar-brand"><Brand compact={collapsed}/><button ref={menuClose} className="icon-button sidebar-close" onClick={dismissMenu} aria-label="Close workspace navigation"><X size={17}/></button></div>
+      <aside className="work-sidebar" id="workspace-navigation" onKeyDown={handleMenuKeys}>
+        <div className="sidebar-brand"><Brand compact={collapsed && !menu}/><button ref={menuClose} className="icon-button sidebar-close" onClick={dismissMenu} aria-label="Close workspace navigation"><X size={17}/></button></div>
         <span className="nav-label">Research workspace</span>
         <nav aria-label="Workspace pages">{nav.map(([label,url,Icon])=><Link href={url} title={collapsed ? label : undefined} key={url}
             aria-current={selected?.[1]===url ? "page" : undefined} onClick={()=>setMenu(false)}><Icon size={17}/><span>{label}</span></Link>)}</nav>
@@ -161,10 +162,10 @@ export function WorkspaceFrame({children}:{children:ReactNode}) {
         </div>
       </aside>
       <div className="work-main">
-        <header className="work-top"><div className="crumbs"><button ref={menuTrigger} className="icon-button workspace-menu" onClick={()=>setMenu(!menu)} aria-label="Open workspace navigation" aria-expanded={menu}><Menu size={17}/></button>
+        <header className="work-top"><div className="crumbs"><button ref={menuTrigger} className="icon-button workspace-menu" onClick={()=>setMenu(!menu)} aria-label="Open workspace navigation" aria-expanded={menu} aria-controls="workspace-navigation"><Menu size={17}/></button>
           <Link href="/workspace">Workspace</Link><ChevronRight size={13}/><span>{selected?.[0] || "Overview"}</span>{isCase && <><ChevronRight size={13}/><span>Case</span></>}
         </div>
-        <div className="work-tools"><button className="command-search" onClick={openSearch}><Search size={16}/><span>Search workspace</span><kbd>⌘ K</kbd></button>
+        <div className="work-tools"><button className="command-search" aria-label="Search workspace" aria-keyshortcuts="Control+K Meta+K" onClick={openSearch}><Search size={16}/><span>Search workspace</span><kbd aria-hidden="true">Ctrl / ⌘ K</kbd></button>
           <span className="mini-tag research-mode"><FlaskConical size={13}/> Research mode</span>
           <span className={`connectivity ${caps.data ? "connected" : ""}`} title={caps.data ? "Backend connected" : caps.error ? "Backend offline" : "Checking backend"}><i/>{caps.data ? "Connected" : caps.error ? "Offline" : "Connecting"}</span>
           <button className="icon-button theme-switch" aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"} onClick={()=>setTheme(theme==="dark" ? "light" : "dark")}>{theme==="dark" ? <Sun size={16}/> : <Moon size={16}/>}</button>
@@ -211,7 +212,13 @@ export function Empty({title,detail,action}:{title:string;detail:string;action?:
 }
 
 export function Loading() {
-  return <div className="loading-panel" role="status"><span className="loading-marker"/> Loading research data…</div>;
+  return <div className="loading-panel" role="status">
+    <span className="sr-only">Loading research data…</span>
+    <div className="loading-skeleton" aria-hidden="true">
+      <Skeleton className="skeleton-icon"/>
+      <div><Skeleton className="skeleton-heading"/><Skeleton className="skeleton-line"/></div>
+    </div>
+  </div>;
 }
 
 function NewButton() {
@@ -620,7 +627,7 @@ export function WorkspacePage({page,id,initialDemo,ids}:{page:string;id?:string;
   switch(page) {
     case "new": return <NewAnalysis key={initialDemo ?? "upload"} initialDemo={initialDemo}/>;
     case "cases": return <Library/>;
-    case "case": return <AnalysisPage id={id!}/>;
+    case "case": return <AnalysisPage key={id} id={id!}/>;
     case "compare": return <Comparison key={ids ?? "empty"} initial={ids}/>;
     case "reports": return <Reports/>;
     case "model": return <EvaluationPage/>;

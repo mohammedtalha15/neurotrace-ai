@@ -14,6 +14,7 @@ import {
 } from "@/lib/api";
 import { Loading, Notice, PageTitle, ScoreRows, useResource, useWorkspace } from "@/components/workspace";
 import { ChoiceGroup } from "@/components/choice-group";
+import { Tooltip, TooltipProvider } from "@/components/ui/tooltip";
 
 const accepted = ".dcm,.dicom,.png,.jpg,.jpeg,application/dicom,image/png,image/jpeg";
 const sizeLimit = 12*1024*1024;
@@ -37,6 +38,13 @@ export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
   const [demoSelected,setDemoSelected]=useState(initialDemo ?? "");
   const input=useRef<HTMLInputElement>(null);
   const newId=useRef<string | undefined>(undefined);
+
+  function selectAnother() {
+    newId.current = undefined;
+    setValidated(undefined);
+    setFile(undefined);
+    setError("");
+  }
 
   function select(candidate?:File) {
     if (!candidate || busy) return;
@@ -111,7 +119,7 @@ export function NewAnalysis({initialDemo}:{initialDemo?:string}) {
             <button className="button button-primary" onClick={()=>void validate()} disabled={!file || !acceptedPolicy || !!busy}>Validate and preview</button>
           </> : <>
             <div className="upload-preview"><img src={api+casePath(validated.id)+"/preview"} alt="Validated image preview"/></div>
-            <div className="validation-info"><div><h2>{validated.input_metadata?.format} image validated</h2><p>{validated.input_metadata?.width} × {validated.input_metadata?.height} px · {file?.name}</p></div><button className="button button-outline button-small" disabled={!!busy} onClick={()=>{setValidated(undefined);setFile(undefined);}}>Select another</button></div>
+            <div className="validation-info"><div><h2>{validated.input_metadata?.format} image validated</h2><p>{validated.input_metadata?.width} × {validated.input_metadata?.height} px · {file?.name}</p></div><button className="button button-outline button-small" disabled={!!busy} onClick={selectAnother}>Select another</button></div>
             {validated.quality_flags.map(flag=><p className="small validation-note" key={flag}>{flag}</p>)}
             <div className="work-actions"><Link className="button button-outline" href={`/workspace/cases/${validated.id}`}>Open image in viewer</Link>
               <button className="button button-primary" disabled={!!busy || !caps.data?.classifier || !actualSupported} onClick={()=>void run()}>Run analysis</button></div>
@@ -238,18 +246,18 @@ function Viewer({record,label,layer,setLayer}:{record:CaseRecord;label:Label;lay
   }
   return <div className="case-viewer" ref={fullscreen}>
     <div className="viewport-toolbar"><div><ScanLine size={17}/><strong>CT viewer</strong></div>
-      <div className="viewer-controls">
-        <button className="icon-button" title="Zoom out" aria-label="Zoom out" onClick={()=>magnify(-.2)}><Minus size={15}/></button>
+      <div className="viewer-controls"><TooltipProvider delayDuration={280}>
+        <Tooltip label="Zoom out"><button className="icon-button" aria-label="Zoom out" onClick={()=>magnify(-.2)}><Minus size={15}/></button></Tooltip>
         <output aria-label="Zoom level">{Math.round(zoom*100)}%</output>
-        <button className="icon-button" title="Zoom in" aria-label="Zoom in" onClick={()=>magnify(.2)}><Plus size={15}/></button>
-        <button className="icon-button" title="Fit to viewport" aria-label="Fit to viewport" onClick={fit}><ScanLine size={15}/></button>
-        <button className="icon-button" title="Invert display" aria-label="Invert display" aria-pressed={invert} onClick={()=>setInvert(!invert)}><Contrast size={15}/></button>
-        <button className="icon-button" title="Toggle center guide" aria-label="Toggle center guide" aria-pressed={centerGuide}
-          onClick={()=>setCenterGuide(!centerGuide)}><Crosshair size={15}/></button>
-        <button className="icon-button" title="Reset view" aria-label="Reset view" onClick={reset}><RotateCcw size={15}/></button>
-        <button className="icon-button" title="Toggle fullscreen" aria-label="Toggle fullscreen" onClick={()=>void toggleFullscreen()}><Maximize size={15}/></button>
-      </div></div>
-    <div className="viewport-screen" data-panning={panning} role="region" aria-label="CT image viewport, use plus and minus to zoom, arrow keys to pan" tabIndex={0}
+        <Tooltip label="Zoom in"><button className="icon-button" aria-label="Zoom in" onClick={()=>magnify(.2)}><Plus size={15}/></button></Tooltip>
+        <Tooltip label="Fit to viewport"><button className="icon-button" aria-label="Fit to viewport" onClick={fit}><ScanLine size={15}/></button></Tooltip>
+        <Tooltip label="Invert display"><button className="icon-button" aria-label="Invert display" aria-pressed={invert} onClick={()=>setInvert(!invert)}><Contrast size={15}/></button></Tooltip>
+        <Tooltip label="Toggle center guide"><button className="icon-button" aria-label="Toggle center guide" aria-pressed={centerGuide}
+          onClick={()=>setCenterGuide(!centerGuide)}><Crosshair size={15}/></button></Tooltip>
+        <Tooltip label="Reset view"><button className="icon-button" aria-label="Reset view" onClick={reset}><RotateCcw size={15}/></button></Tooltip>
+        <Tooltip label="Toggle fullscreen"><button className="icon-button" aria-label="Toggle fullscreen" onClick={()=>void toggleFullscreen()}><Maximize size={15}/></button></Tooltip>
+      </TooltipProvider></div></div>
+    <div className="viewport-screen" data-panning={panning} data-preview={record.preview_available && !imageFailed} role="region" aria-label="CT image viewport, use plus and minus to zoom, arrow keys to pan" tabIndex={0}
       style={{touchAction:zoom>1 ? "none" : "pan-y"}} onKeyDown={keyboard} onPointerDown={panStart} onPointerMove={pan} onPointerUp={panEnd} onPointerCancel={panEnd} onLostPointerCapture={panEnd}>
       <div className="viewer-top-meta"><span>SINGLE SLICE · {meta?.format || "INPUT PENDING"}</span><span>{meta ? `${meta.width} × ${meta.height}` : ""}</span></div>
       <div className="scan-corner a"/><div className="scan-corner b"/><div className="scan-corner c"/><div className="scan-corner d"/>
@@ -325,7 +333,7 @@ export function AnalysisPage({id}:{id:string}) {
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
   const [assisted,setAssisted]=useState(false);
-  const [reviewed,setReviewed]=useState(false);
+  const [reviewed,setReviewed]=useState<boolean>();
   const [renaming,setRenaming]=useState(false);
   const [name,setName]=useState("");
   const deleteDialog=useRef<HTMLDialogElement>(null);
@@ -335,6 +343,11 @@ export function AnalysisPage({id}:{id:string}) {
   const refreshCases=cases.refresh;
 
   useEffect(()=>{if(window.location.hash==="#report")setTab("report");},[]);
+  useEffect(() => {
+    if (record?.id && tab === "report" && window.location.hash === "#report") {
+      document.getElementById("report")?.scrollIntoView({ block: "start" });
+    }
+  }, [record?.id, tab]);
   useEffect(()=>{
     if(!running || !currentJob)return;
     const controller=new AbortController();
@@ -362,7 +375,10 @@ export function AnalysisPage({id}:{id:string}) {
   const canRun=record.mode==="demo" || (record.preview_available && !!record.input_metadata && caps.data?.formats.includes(record.input_metadata.format));
   const explained=analysis?.explanations.includes(label);
 
-  return <>
+  const report=record.report;
+  const markedReviewed=reviewed ?? (report?.review_status === "Marked reviewed");
+
+  return <div className="case-detail" data-print-report={tab==="report" && !!report}>
     <div className="case-back"><Link href="/workspace/cases" className="text-link">Case library</Link>{record.mode==="demo" && <span className="mini-tag"><FlaskConical size={12}/> Demonstration data</span>}</div>
     <PageTitle title={record.name} subtitle={`Single-slice analysis · Case ${id.slice(0,8).toUpperCase()} · ${dateLabel(record.created_at)}`} action={<div className="work-actions">
       <button className="button button-outline button-small" disabled={!!busy || running} onClick={()=>{setName(record.name);setRenaming(!renaming);}}>Rename</button>
@@ -412,17 +428,30 @@ export function AnalysisPage({id}:{id:string}) {
       </div>}
       {tab==="report" && <div className="detail-content" id="report">
         <h2>Research summary</h2>
-        {!record.report ? <p>Generate a structured summary from the completed analysis.</p> : <>
-          <p>{record.report.notice}</p><div className="report-summary">{record.preview_available && <img src={api+casePath(id)+"/preview"} alt="Report scan preview"/>}<pre>{record.report.summary}</pre></div>
-          <dl className="metadata"><div><dt>Generated</dt><dd>{dateLabel(record.report.created_at)}</dd></div><div><dt>Generator</dt><dd>{record.report.generator}</dd></div><div><dt>Review status</dt><dd>{record.report.review_status}</dd></div></dl>
-        </>}
+        {!report ? <p>Generate a structured summary from the completed analysis.</p> :
+          <article className="report-document" aria-label="Saved research summary">
+            <div className="report-document-header">
+              <div><p>{record.mode === "demo" ? "Demonstration data" : "Experimental model output"} · Single slice</p>
+                <h3>{record.name}</h3><p>{report.overall_label}</p></div>
+              {record.preview_available && <img src={api+casePath(id)+"/preview"} alt="Report scan preview"/>}
+            </div>
+            <div className="table-scroll"><table className="report-predictions">
+              <thead><tr><th scope="col">Subtype</th><th scope="col">Score</th><th scope="col">Threshold</th><th scope="col">Decision</th></tr></thead>
+              <tbody>{report.predictions.map(row => <tr key={row.label}><th scope="row" title={row.name}>{row.label}</th>
+                <td>{row.score?.toFixed(3) ?? "—"}</td><td>{row.threshold?.toFixed(3) ?? "—"}</td>
+                <td>{row.decision === "above_threshold" ? "Above threshold" : row.decision === "below_threshold" ? "Below threshold" : "Unavailable"}</td></tr>)}</tbody>
+            </table></div>
+            <dl className="metadata"><div><dt>Generated</dt><dd>{dateLabel(report.created_at)}</dd></div><div><dt>Model</dt><dd>{report.model.version}</dd></div>
+              <div><dt>Generator</dt><dd>{report.generator}</dd></div><div><dt>Review status</dt><dd>{report.review_status}</dd></div></dl>
+            <p className="report-document-notice">{report.notice}</p>
+          </article>}
         <div className="report-options">
-          <label className="check-label"><input type="checkbox" checked={reviewed} onChange={e=>setReviewed(e.target.checked)}/> Mark summary reviewed</label>
+          <label className="check-label"><input type="checkbox" disabled={!!busy} checked={markedReviewed} onChange={e=>setReviewed(e.target.checked)}/> Mark summary reviewed</label>
           {caps.data?.llm_report && <label className="check-label"><input type="checkbox" checked={assisted} onChange={e=>setAssisted(e.target.checked)}/> Send only subtype scores and decision states for optional report ordering</label>}
         </div>
         <div className="work-actions">
           <button className="button button-primary" disabled={!analysis || !!busy} onClick={()=>void operation("Generating report",async()=>{
-            const report=await request(casePath(id)+"/report",Report,json("POST",{assist:assisted,reviewed}));resource.setData({...record,report});await resource.refresh();void cases.refresh();
+            const report=await request(casePath(id)+"/report",Report,json("POST",{assist:assisted,reviewed:markedReviewed}));resource.setData({...record,report});await resource.refresh();void cases.refresh();
           })}>{record.report ? "Update report" : "Generate report"}</button>
           {record.report && <><a className="button button-outline" href={api+casePath(id)+"/report/pdf"} download><Download size={15}/> Export PDF</a><a className="button button-outline" href={api+casePath(id)+"/report/json"} download><Download size={15}/> Export JSON</a>
             <button className="button button-outline" onClick={()=>void operation("Copying summary",async()=>{await navigator.clipboard.writeText(record.report!.summary);setMessage("Summary copied.");})}><Copy size={15}/> Copy summary</button></>}
@@ -439,5 +468,5 @@ export function AnalysisPage({id}:{id:string}) {
           await request(casePath(id),z.undefined(),{method:"DELETE"});deleteDialog.current?.close();void cases.refresh();router.push("/workspace/cases");
         })}>Delete case</button></div>
     </dialog>
-  </>;
+  </div>;
 }

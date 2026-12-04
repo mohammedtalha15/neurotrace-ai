@@ -1,20 +1,16 @@
 # UI component sources
 
-| Reference reviewed | Permission or license | NeuroTrace implementation |
+| Component or reference | Permission | Use |
 | --- | --- | --- |
-| [React Bits Aurora](https://reactbits.dev/backgrounds/aurora) | Repository MIT plus Commons Clause | Original CSS radial lighting with slow movement and a static reduced-motion state. |
-| [React Bits Blur Text](https://reactbits.dev/text-animations/blur-text) | Repository MIT plus Commons Clause | A single headline reveal using Motion and the browser blur filter. |
-| [React Bits Animated Content](https://reactbits.dev/animations/animated-content) | Repository MIT plus Commons Clause | Original section entrances triggered by viewport visibility. |
-| [React Bits Spotlight](https://reactbits.dev/get-started/index) | Repository MIT plus Commons Clause | Original CSS pointer-position spotlight on the feature bento cards. |
-| [21st.dev Bento Grid](https://21st.dev/community/components/aceternity/bento-grid/default) | Community listing reviewed. Original equivalent avoids dependence on redistribution terms. | Asymmetric CSS Grid with distinct CT, score, map, report and evaluation compositions. |
-| [21st.dev File Upload](https://21st.dev/community/components/aceternity/file-upload/default) | Community listing reviewed. Original equivalent avoids dependence on redistribution terms. | Native file input and drag and drop with explicit validation, consent and preview. |
-| [21st.dev sidebar](https://dev.21st.dev/@shadcn/components/sidebar) and [shadcn/ui sidebar](https://ui.shadcn.com/docs/components/sidebar) | shadcn/ui MIT | Original collapsible rail, mobile drawer and current-route treatment. |
-| [Motion](https://motion.dev/) | MIT | Installed library for headline and stage transitions. |
-| [Lucide](https://lucide.dev/) | ISC with MIT notices for upstream icons | Installed React icons. |
+| [React Bits Spotlight Card](https://github.com/DavidHDev/react-bits/tree/1eeb6f105c68b964289d85dabbe84a1d551f3797/src/ts-default/Components/SpotlightCard) | [MIT plus Commons Clause at the inspected revision](licenses/react-bits.txt) | Adapted pointer-position spotlight on capability articles. Uses existing CSS tokens and ignores touch movement. |
+| [React Bits Magnet](https://github.com/DavidHDev/react-bits/tree/1eeb6f105c68b964289d85dabbe84a1d551f3797/src/ts-default/Animations/Magnet) | [MIT plus Commons Clause](licenses/react-bits.txt) | Small cursor-following movement on launch arrows. The link itself stays still, with the same target throughout the interaction. |
+| [React Bits Animated Content](https://github.com/DavidHDev/react-bits/tree/1eeb6f105c68b964289d85dabbe84a1d551f3797/src/ts-default/Animations/AnimatedContent) | [MIT plus Commons Clause](licenses/react-bits.txt) | One-time section entrances adapted to the installed Motion library and the browser's reduced-motion setting. |
+| [Skeleton on 21st.dev](https://21st.dev/community/components/shadcn/skeleton/default) and [shadcn/ui source](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/skeleton.tsx) | [shadcn/ui MIT](licenses/shadcn.txt) | Adapted the Skeleton component to plain CSS for workspace loading states, alongside accessible live status text. |
+| [Accordion on 21st.dev](https://21st.dev/community/components/shadcn/accordion/default) and [shadcn/ui source](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/accordion.tsx) | [shadcn/ui MIT](licenses/shadcn.txt) | Radix-backed research methodology accordion with arrow-key navigation and plain CSS transitions. |
+| [Tooltip on 21st.dev](https://21st.dev/community/components/shadcn/tooltip/default) and [shadcn/ui source](https://github.com/shadcn-ui/ui/blob/main/apps/v4/registry/new-york-v4/ui/tooltip.tsx) | [shadcn/ui MIT](licenses/shadcn.txt) | Radix-backed hover and focus labels for the CT viewer toolbar. |
+| [21st.dev File Upload](https://21st.dev/community/components/aceternity/file-upload/default) | Design reference | The workspace uses its existing native file input, drag-and-drop, explicit validation, consent and preview. |
+| [Motion](https://motion.dev/) | MIT | Section and pipeline transitions. |
+| [Lucide](https://lucide.dev/) | ISC with upstream MIT notices | React icons. |
 | [Inter](https://github.com/rsms/inter) and [Space Grotesk](https://github.com/floriankarsten/space-grotesk) | SIL Open Font License 1.1 | Locally bundled variable fonts via Fontsource. |
 
-Source files for Aurora, Blur Text, Animated Content and Spotlight were inspected. Their current license permits application use with its stated conditions. NeuroTrace ships independently implemented effects. [React Bits repository](https://github.com/DavidHDev/react-bits) · [Current repository license](https://api.github.com/repos/DavidHDev/react-bits/license)
-
-The brain mesh, branding, anatomical schematics, synthetic CT images and overlay illustrations are original project assets. `scripts/generate_illustrations.py` regenerates the raster teaching fixtures and hero mesh. The logo is authored SVG. The interface uses plain CSS tokens and TypeScript components, favoring a smaller local runtime and precise viewport control.
-
-The landing-page anatomy render is a generated concept illustration. The connectome view uses the project-authored SVG. The analysis viewer and demo selectors use the bundled synthetic CT phantoms.
+The hero anatomy render is an existing generated concept illustration. The connectome, branding, anatomy schematics, synthetic CT images and overlay illustrations are original project assets. `scripts/generate_illustrations.py` regenerates the synthetic slices, overlays and connectome.

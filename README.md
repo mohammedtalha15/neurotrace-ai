@@ -88,11 +88,11 @@ flowchart LR
   R --> E[PDF and JSON]
 ```
 
-[Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md) · [Research analysis](docs/RESEARCH_ANALYSIS.md) · [Design reference](docs/DESIGN_REFERENCE.md) · [UI sources](docs/UI_COMPONENT_SOURCES.md)
+[Project audit](docs/PROJECT_AUDIT.md) · [Architecture](docs/ARCHITECTURE.md) · [API](docs/API.md) · [Implementation status](docs/IMPLEMENTATION_STATUS.md) · [Research analysis](docs/RESEARCH_ANALYSIS.md) · [Design reference](docs/DESIGN_REFERENCE.md) · [UI sources](docs/UI_COMPONENT_SOURCES.md) · [Changelog](docs/CHANGELOG.md)
 
 ## Interface screenshots
 
-The screenshot index includes the public landing page and research viewer at four sizes, plus the review sheets for the primary routes. [Screenshots](docs/screenshots/README.md)
+The screenshot index includes before and after landing views, the workspace, and the research report. [Screenshots](docs/screenshots/README.md)
 
 ## Verification commands
 
@@ -105,7 +105,7 @@ python -m playwright install chromium
 python frontend/tests/browser_qa.py --screenshots /tmp/neurotrace-screenshots
 ```
 
-Run browser checks with both local services running and an empty test workspace. To use system Chromium, pass `--chromium /usr/bin/chromium`. ML-only tests skip if optional packages are absent.
+Run browser checks with both local services running and an empty test workspace. To use system Chromium, pass `--chromium /usr/bin/chromium`. ML-only tests skip if optional packages are absent. [Testing](docs/TESTING.md)
 
 If the workspace displays **Offline**, verify the backend health response on port 8765 and the frontend rewrite origin. If **Classifier unavailable** appears, inspect the manifest and verify the trained checkpoint SHA-256. If a preview expires, start a new upload or review the structured results already saved. DICOM transfer support is limited to uncompressed little-endian classic CT.
 

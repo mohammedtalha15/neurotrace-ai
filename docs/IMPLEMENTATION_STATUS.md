@@ -15,13 +15,21 @@
 | Multi-slice preview and study-level scoring | Planned | Series sorting, validated study-level aggregation and threshold selection require additional data and evaluation. |
 | Clinical workflow and pre-event risk research | Outside current implementation | Separate protocols and evidence are required. |
 
-## Verified environment
+## Verification on 2026-12-04
+
+- The baseline at `a99f6ef` passed the Next.js production build and the original Chromium workflow. The updated frontend passed production build, TypeScript checking, and npm audit.
+- The Python suite passed all 21 backend and ML tests. Starlette emitted one deprecation warning about its test client.
+- Chromium exercised the complete demonstration and upload workflow on the updated production build, with 120 captures across 20 route states at six viewport sizes. The local development server also hydrated the workspace and connected to its API. [Testing](TESTING.md) · [Screenshots](screenshots/README.md)
+- A fresh software-only CPU run trained one epoch on 16 synthetic DICOM slices and exercised evaluation artifact loading, inference and IPH Grad-CAM through the FastAPI service. The default workspace kept classifier readiness unavailable. [Testing](TESTING.md)
+- The live Vercel landing page responded while `/api/v1/capabilities` returned 404. The authenticated development preview runs against a separate local API and test store. [Project audit](PROJECT_AUDIT.md)
+
+## Environment and prior verification
 
 Python 3.12.14, Node.js 24.22.3, Next.js 16.5.0, React 19.2.7, FastAPI 0.141.1, Pydantic 2.13.4, Uvicorn 0.52.1, NumPy 2.3.5, Pillow 13.0.0, pydicom 3.0.1, ReportLab 4.4.4, pytest 9.0.2, scikit-learn 1.8.0, PyTorch 2.12.1+cpu, torchvision 0.27.1+cpu and Playwright 1.62.0. Frontend dependencies are resolved in `frontend/package-lock.json`. The example manifest contains a placeholder SHA-256. No medical checkpoint hash or performance artifact is supplied.
 
 The uploaded brief referred to a manuscript and reference screenshots. These materials were absent. See [Research analysis](RESEARCH_ANALYSIS.md) for inspected sources and access limits.
 
-## Verification results
+### Prior verification
 
 - The backend and ML suite passed all 21 tests. Starlette emitted one dependency deprecation warning about its test client.
 - The Next.js production build and TypeScript check succeeded. The frontend npm audit reported zero known vulnerabilities for its resolved dependency graph.
